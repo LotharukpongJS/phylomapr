@@ -1,0 +1,2 @@
+id	species	taxid	id_type	annotation	aligner_mode	n_genes	file	md5	size_kb	citation	doi	source
+Borreliella_burgdorferi	Borreliella burgdorferi		ncbi_protein	reference protein sequences from NCBI protein coding genes (https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_000008685.2/)	sensitive	1367	Borreliella_burgdorferi.tsv.gz	0b1b0b593c3f9df92afba812099f42dc	5.5	Kalábová (2024) Unpublished		Borreliella_burgdorferi_gene_ages.tsv (GenEra output, phylomapr repository)

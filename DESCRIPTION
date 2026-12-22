@@ -1,6 +1,6 @@
 Package: phylomapr
 Title: Quick retrieval of phylomaps
-Version: 0.0.2
+Version: 0.0.2.9000
 Authors@R: 
     c(person("Jaruwatana Sodai", "Lotharukpong", , "jaruwatana.lotharukpong@tuebingen.mpg.de", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-3475-0980")),
@@ -10,17 +10,44 @@ Description: Get precomputed gene age maps (phylomaps) in R.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.3
 Depends: 
-    R (>= 2.10)
+    R (>= 4.2.0)
 Imports:
     biomartr,
+    graphics,
+    S7,
     stringr (>= 0.6.2),
-    dplyr (>= 0.3.0.2),
-    rlang
+    dplyr (>= 0.3.0.2)
 Suggests: 
     knitr,
-    rmarkdown
-LazyData: true
+    myTAI (>= 2.0.0),
+    rmarkdown,
+    testthat (>= 3.0.0),
+    withr
 URL: https://lotharukpongjs.github.io/phylomapr/
 VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2
+Collate: 
+    'phylomap_info.R'
+    'phylomap.R'
+    'as_data_frame.R'
+    'as_myTAI.R'
+    'make_phylomap_data.R'
+    'as_phylomap.R'
+    'convert_id.R'
+    'deprecated.R'
+    'extract.R'
+    'format.R'
+    'gene_age.R'
+    'hist.R'
+    'length.R'
+    'read_phylomap.R'
+    'load_phylomap.R'
+    'phylomap_index.R'
+    'phylomapr-package.R'
+    'print.R'
+    'strata.R'
+    'summary.R'
+    'utils.R'
+    'zzz.R'

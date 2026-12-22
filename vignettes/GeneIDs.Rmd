@@ -26,15 +26,15 @@ The GeneID labels differ across databases. This is a potential problem when gene
 
 ## Solution 1
 
-In `phylomapr`, we try to mitigate this issue using the helper function `convertID()`, which essentially wraps around the function `biomart()` in the [`biomartr`](https://docs.ropensci.org/biomartr/) package. In this article, we give an example of how _C. elegans_ phylomaps can be converted from the uniprot format to the wormbase format.
+In `phylomapr`, we try to mitigate this issue using the helper function `convert_id()`, which essentially wraps around the function `biomart()` in the [`biomartr`](https://docs.ropensci.org/biomartr/) package. In this article, we give an example of how _C. elegans_ phylomaps can be converted from the uniprot format to the wormbase format.
 
 Typically, the gene IDs can be converted to the ENSEMBLE gene IDs, whose `biomartr` attributes are `ensembl_gene_id` and `ensembl_peptide_id` by default.
 
 ```{r, message = FALSE, results='hide', warning = FALSE, eval=FALSE}
-# default run of convertID
+# default run of convert_id
 Caenorhabditis_elegans.PhyloMap.ENSEMBL <- 
-  phylomapr::convertID(
-    phylomap = phylomapr::Caenorhabditis_elegans.PhyloMap,
+  phylomapr::convert_id(
+    phylomap = phylomapr::load_phylomap("Caenorhabditis_elegans"),
     mart = "ENSEMBL_MART_ENSEMBL",
     dataset = "celegans_gene_ensembl",
     filters = "uniprot_gn_id"
@@ -56,12 +56,13 @@ After scrolling through the results, we observe that the attribute `wormbase_cds
 
 Next, we convert the GeneID labels from uniprot to wormbase using `"wormbase_cds"` as the attribute.
 
-```{r}
-# here we use the dataset phylomapr::Caenorhabditis_elegans.PhyloMap
-Celegans.PhyloMap <- phylomapr::Caenorhabditis_elegans.PhyloMap
+```{r, eval = FALSE}
+# here we use the phylomap "Caenorhabditis_elegans", see ?load_phylomap for where
+# phylomaps are read from
+Celegans.PhyloMap <- phylomapr::load_phylomap("Caenorhabditis_elegans")
 
 Celegans.PhyloMap.wormbase <-
-  phylomapr::convertID(
+  phylomapr::convert_id(
     phylomap = Celegans.PhyloMap,
     mart = "ENSEMBL_MART_ENSEMBL",
     dataset = "celegans_gene_ensembl",
@@ -107,11 +108,11 @@ Celegans.PhyloMap.wormbase <-
 # ℹ Use `print(n = ...)` to see more rows
 ```
 
-Tada! While the conversion issue between databases are mitigated, there are still some aspects to be improved. For example, we can see a drop in the number of genes in the phylomap. Furthermore, a bit of fidgeting with `biomartr` is needed. However, this should still be faster than running gene age inference from scratch!
+`convert_id()` takes a `PhyloMap` and returns a `PhyloMap` (below, the output as printed by earlier versions of `phylomapr`, where a phylomap was a data frame). Tada! While the conversion issue between databases are mitigated, there are still some aspects to be improved. For example, we can see a drop in the number of genes in the phylomap. Furthermore, a bit of fidgeting with `biomartr` is needed. However, this should still be faster than running gene age inference from scratch!
 
 ## Solution 2
 
-If the helper function `convertID()` in `phylomapr` doesn't work out well, there are other solutions involving fast and sensitive sequence alignment, though the sequences must be downloaded. To achieve this, `diamond_protein_to_protein_best_hits()` or `diamond_protein_to_protein_best_reciprocal_hits()` in `rdiamond` (or `diamond_best()` or `diamond_rec()` in `orthologr`) can be used. Here, we show the example with `rdiamond::diamond_protein_to_protein_best_hits()`.
+If the helper function `convert_id()` in `phylomapr` doesn't work out well, there are other solutions involving fast and sensitive sequence alignment, though the sequences must be downloaded. To achieve this, `diamond_protein_to_protein_best_hits()` or `diamond_protein_to_protein_best_reciprocal_hits()` in `rdiamond` (or `diamond_best()` or `diamond_rec()` in `orthologr`) can be used. Here, we show the example with `rdiamond::diamond_protein_to_protein_best_hits()`.
 
 ### Setting up the example
 
@@ -149,7 +150,10 @@ ENSEMBL_to_UNIPROT <- best_rec_hits %>%
   dplyr::rename(GeneID = 2)
 
 # replace previous UNIPROT IDs with the new ENSEMBL IDs
-Celegans.PhyloMap.UNIPROT <- phylomapr::Caenorhabditis_elegans.PhyloMap
+Celegans.PhyloMap.UNIPROT <- phylomapr::as_myTAI(
+  phylomapr::load_phylomap("Caenorhabditis_elegans"),
+  drop_unassigned = FALSE
+)
 
 Celegans.PhyloMap.ENSEMBL <- Celegans.PhyloMap.UNIPROT %>%
   dplyr::left_join(ENSEMBL_to_UNIPROT) %>% # join the ENSEMBL IDs to UNIPROT PhyloMap 

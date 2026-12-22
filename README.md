@@ -1,7 +1,7 @@
 # phylomapr <img src="man/figures/logo.png" align="right" height="174" width="150" />
 ![Visitors](https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fgithub.com%2FLotharukpongJS%2Fphylomapr&label=Visitors&countColor=%23263759&style=flat)
 
-Gene founder events facilitate evolutionary innovations. `phylomapr` enables quick retrieval of precomputed gene age maps (phylomaps) in R. Gene age maps loaded from `phylomapr` integrate _seamlessly_ with [`myTAI`](https://github.com/drostlab/myTAI).
+Gene founder events facilitate evolutionary innovations. `phylomapr` enables quick retrieval of precomputed gene age maps (phylomaps) in R. Each phylomap is an [`S7`](https://rconsortium.github.io/S7/) object, like the `PhyloExpressionSet` objects of [`myTAI`](https://github.com/drostlab/myTAI) (version 2), and integrates _seamlessly_ with it.
 Furthermore, [carbon footprint of computational work is on the rise](https://www.ebi.ac.uk/about/news/perspectives/greener-principles/). This package helps alleviate that for gene age inference.
 
 ## Installation
@@ -13,70 +13,158 @@ if (!requireNamespace("BiocManager", quietly = TRUE))
 BiocManager::install("ropensci/biomartr")
 
 devtools::install_github("LotharukpongJS/phylomapr")
+
+# to run the evolutionary transcriptomics examples below (myTAI >= 2.0.0)
+devtools::install_github("drostlab/myTAI")
+```
+
+## Create a PhyloMap from your own gene age data
+
+A `PhyloMap` can be made from the output of [GenEra](https://github.com/josuebarrera/GenEra), or of any other gene age inference tool, in two ways.
+
+__Example 1: from a `.tsv` or `.tsv.gz` file.__ The file has four tab-separated columns, as written by GenEra: gene ID, phylostratum name, phylostratum rank (1 = oldest) and taxonomic representativeness. The header line is skipped, whatever its names. `info` (optional) describes the map.
+
+```r
+library(phylomapr)
+
+Hs <- read_phylomap(
+  "data-raw/phylomaps/Homo_sapiens.tsv.gz",
+  info = PhyloMapInfo(id = "Homo_sapiens", species = "Homo sapiens", taxid = 9606L, id_type = "uniprot", aligner = "DIAMOND", aligner_mode = "sensitive")
+)
+Hs
+```
+```
+
+> Hs
+<PhyloMap> Homo sapiens [Homo_sapiens]
+  20,598 genes in 0 phylostrata, 181 without phylostratum
+  gene IDs: uniprot | GenEra + DIAMOND (sensitive)
+```
+
+__Example 2: from a data frame__ with the phylostratum rank (1 = oldest, `NA` if the gene has no age) in the first column and the gene ID in the second column. `strata` (optional) gives the names of the phylostrata ordered by rank; without it they are called `PS1`, `PS2`, ...
+
+```r
+set.seed(1)
+example_species <- data.frame(
+  Phylostratum = sample(c(1:4, NA), 100, replace = TRUE, prob = c(0.4, 0.3, 0.2, 0.05, 0.05)),
+  GeneID = paste0("gene", 1:100)
+)
+
+pm <- as_phylomap(
+  example_species,
+  info = PhyloMapInfo(id = "example_species", species = "Example species"),
+  strata = c("cellular organisms", "Eukaryota", "Metazoa", "Example species")
+)
+summary(pm)
+```
+```
+# A tibble: 5 × 3
+   Rank Phylostratum       n_genes
+  <int> <fct>                <int>
+1     1 cellular organisms      38
+2     2 Eukaryota               30
+3     3 Metazoa                 26
+4     4 Example species          2
+5    NA <NA>                     4
 ```
 
 ## Use Cases
 
 ### Retrieve gene age maps using `phylomapr`
-Load the `phylomap` of _Apostichopus japonicus_ (Japanese sea cucumber) generated using the [GenEra](https://github.com/josuebarrera/GenEra).
+
+A phylomap is a `PhyloMap` object. `load_phylomap()` loads one by its ID, e.g. the `phylomap` of _Apostichopus japonicus_ (Japanese sea cucumber) generated using [GenEra](https://github.com/josuebarrera/GenEra). `phylomap_index()` lists all available phylomaps and their IDs.
+
 ```r
-# either
-Aj.map <- phylomapr::Apostichopus_japonicus.PhyloMap
-# or alternatively
 library(phylomapr)
-Aj.map <- Apostichopus_japonicus.PhyloMap
 
-head(Aj.map)
+# folder with the phylomaps: replace `phylomapr.dir` by where you cloned the repository
+options(phylomapr.dir = system.file("data-raw/phylomaps", package = "phylomapr"))
+
+phylomap_index()
+
+Aj <- load_phylomap("Apostichopus_japonicus")
+Aj
 ```
 ```
-  Phylostratum                         GeneID
-1            2 tr|A0A0B6VS88|A0A0B6VS88_STIJA
-2            1 tr|A0A0G2R1N3|A0A0G2R1N3_STIJA
-3            1 tr|A0A0H4BK46|A0A0H4BK46_STIJA
-4            3 tr|A0A0X7YCD7|A0A0X7YCD7_STIJA
-5            1 tr|A0A1B2ZDN7|A0A1B2ZDN7_STIJA
-6            2 tr|A0A1X9J403|A0A1X9J403_STIJA
+<PhyloMap> Apostichopus japonicus [Apostichopus_japonicus]
+  30,032 genes in 11 phylostrata, 503 without phylostratum
+  oldest: cellular organisms | youngest: Apostichopus japonicus
+  gene IDs: uniprot | GenEra + DIAMOND (ultra-sensitive)
 ```
-To get the data description.
+
+> **Where are the phylomaps?** The phylomaps are gzipped GenEra tables (`<id>.tsv.gz`) listed in an `index.tsv`. The complete collection is in the folder [`data-raw/phylomaps`](data-raw/phylomaps) of this repository; automatic download on demand is not available yet. Until then, clone or download the repository and tell `phylomapr` where the folder is: for the session with `options(phylomapr.dir = "<path>/data-raw/phylomaps")` as above, for every session by putting that line in your `.Rprofile` (`usethis::edit_r_profile()` opens it), or for a single call with `load_phylomap(id, dir = "<path>/data-raw/phylomaps")`. If the path is wrong, the error message says so and shows these options. Without any of them, `load_phylomap()` only finds the small phylomap of _Borreliella burgdorferi_ that is bundled with the package for examples.
+>
+
+The genes and their gene ages are in the `@data` table. As in `myTAI`, the phylostratum is a `factor` whose levels are the names of the phylostrata, ordered from the oldest (rank 1) to the youngest, so `as.integer()` gives the rank. Genes that GenEra could not assign (e.g. possible contamination or horizontal gene transfer) have `NA` as phylostratum.
+
 ```r
-?Apostichopus_japonicus.PhyloMap
+head(Aj@data)
 ```
+```
+# A tibble: 6 × 4
+  Phylostratum       GeneID                        Representativeness Unassigned
+  <fct>              <chr>                                      <dbl> <chr>     
+1 Eukaryota          tr|A0A0B6VS88|A0A0B6VS88_STI…                 88 <NA>      
+2 cellular organisms tr|A0A0G2R1N3|A0A0G2R1N3_STI…                100 <NA>      
+3 cellular organisms tr|A0A0H4BK46|A0A0H4BK46_STI…                100 <NA>      
+4 Opisthokonta       tr|A0A0X7YCD7|A0A0X7YCD7_STI…                100 <NA>      
+5 cellular organisms tr|A0A1B2ZDN7|A0A1B2ZDN7_STI…                100 <NA>      
+6 Eukaryota          tr|A0A1X9J403|A0A1X9J403_STI…                 88 <NA>      
+```
+
+`summary()` gives the number of genes per phylostratum, ordered by rank. Phylostrata without any gene are listed too, and the genes without phylostratum are in the last row.
+
 ```r
-Apostichopus_japonicus.PhyloMap   package:phylomapr    R Documentation
-
-Phylomap of Apostichopus japonicus
-
-Description:
-
-     Gene ages inferred using GenEra on refence protein sequences from
-     Uniprot proteomes. Note: DIAMOND was run using the ultra-sensitive
-     mode.
-
-Usage:
-
-     Apostichopus_japonicus.PhyloMap
-     
-Format:
-
-     A tibble with 30,032 rows and 2 variables:
-
-     Phylostratum dbl Phylostratum (or gene age) assignment
-
-     GeneID chr GeneID annotation from UniProt
-
-Source:
-
-     <https://genomebiology.biomedcentral.com/articles/10.1186/s13059-023-02895-z>
+summary(Aj)
 ```
+```
+# A tibble: 12 × 3
+    Rank Phylostratum           n_genes
+   <int> <fct>                    <int>
+ 1     1 cellular organisms       15238
+ 2     2 Eukaryota                 3521
+ 3     3 Opisthokonta               742
+ 4     4 Metazoa                    765
+ 5     5 Eumetazoa                 2476
+ 6     6 Bilateria                 1211
+ 7     7 Deuterostomia              409
+ 8     8 Echinodermata              264
+ 9     9 Eleutherozoa               466
+10    10 Echinozoa                  150
+11    11 Apostichopus japonicus    4287
+12    NA <NA>                       503
+```
+
+`data.frame()` converts a `PhyloMap` to a dataframe:
+
+```R
+Aj |> data.frame()
+# or tibble
+Aj |> tibble::as.tibble()
+```
+
+`hist()` plots them, one bar per phylostratum.
+
+```r
+hist(Aj)
+```
+![](man/figures/README-phylomap-hist.png)
+
+Other helpers: `strata(Aj)` is the table of phylostrata (rank and name), `gene_age(Aj, genes)` looks up the age of genes, `Aj[1:100]` subsets genes, `Aj@info` holds the information about the map (species, gene ID type, annotation, GenEra/DIAMOND settings, citation), and `Aj@unassigned` counts the genes without phylostratum by reason.
+
+The information about the phylomaps of the collection (annotation, tool and settings, citation, DOI, source) is in `phylomap_index()`, e.g. `phylomap_index()$citation`.
+
 ### Loading gene age maps into `myTAI`
-[`myTAI`](https://github.com/drostlab/myTAI) facilitates evolutionary transcriptomic studies.
-Below are some ways in which gene age maps retrieved via `phylomapr` can be integrate _seamlessly_ into `myTAI`.
+[`myTAI`](https://github.com/drostlab/myTAI) facilitates evolutionary transcriptomic studies. Since version 2, `myTAI` stores the gene expression together with the gene ages in `S7` objects (`BulkPhyloExpressionSet`, `ScPhyloExpressionSet`; see its [vignette](https://drostlab.github.io/myTAI/articles/phylo-expression-object.html)), which are created from the expression data and a phylomap with `myTAI::match_map()`.
+Below are some ways in which gene age maps retrieved via `phylomapr` can be integrated _seamlessly_ into `myTAI`.
+
+`myTAI::match_map()` takes the phylomap as a table with the phylostratum in the first and the gene ID in the second column. `phylomapr::as_myTAI()` returns this table from a `PhyloMap` (without the genes that have no phylostratum, which `myTAI` cannot use), and `phylomapr::strata()` provides the names of the phylostrata, so that they show up in the plots.
 
 #### Plot the developmental hourglass (on simulated gene expression data)
 using simulated developmental gene expression of _Apostichopus japonicus_ (Japanese sea cucumber).
 
 ```r
-Aj.map <- phylomapr::Apostichopus_japonicus.PhyloMap
+Aj <- phylomapr::load_phylomap("Apostichopus_japonicus")
 ```
 
 Simulate developmental gene expression.
@@ -86,51 +174,61 @@ Simulate developmental gene expression.
 set.seed(123)
 
 # Generate log-normally distributed counts (controversial) for each gene and developmental stage, and
-# Create a data frame with the count table
-Aj.ExpressionMatrix <- tibble::tibble(
-  GeneID = Aj.map$GeneID,
-  `24H` = stats::rlnorm(length(Aj.map$GeneID), meanlog = 3, sdlog = 1),
-  `48H` = stats::rlnorm(length(Aj.map$GeneID), meanlog = 3, sdlog = 1),
-  `72H` = stats::rlnorm(length(Aj.map$GeneID), meanlog = 3, sdlog = 1)
+# create a data frame with the count table: GeneID first, then one column per developmental stage
+Aj.expression <- tibble::tibble(
+  GeneID = Aj@data$GeneID,
+  `24H` = stats::rlnorm(Aj@n_genes, meanlog = 3, sdlog = 1),
+  `48H` = stats::rlnorm(Aj@n_genes, meanlog = 3, sdlog = 1),
+  `72H` = stats::rlnorm(Aj@n_genes, meanlog = 3, sdlog = 1)
 )
 ```
+
+Match the expression data to the phylomap. This creates a `myTAI` `BulkPhyloExpressionSet`.
+
 ```r
-Aj.PES <- myTAI::MatchMap(Aj.map, Aj.ExpressionMatrix, remove.duplicates = FALSE, accumulate = NULL)
+Aj.phyex <- myTAI::match_map(
+  Aj.expression,
+  phylomapr::as_myTAI(Aj),
+  strata_legend = phylomapr::strata(Aj),
+  name = "Apostichopus japonicus (simulated)"
+)
 ```
-And test the hourglass on the simulated data.
+
+And plot the transcriptome age index (TAI) of the simulated data.
+
+```r
+myTAI::plot_signature(Aj.phyex, show_p_val = FALSE)
 ```
-myTAI::PlotSignature(tidyr::drop_na(Aj.PES))
-```
-![](https://github.com/LotharukpongJS/phylomapr/assets/80110649/29c1866f-9abc-4657-bf6a-013570053090)
+![](man/figures/README-signature.png)
 
 #### Next, transform the simulated gene expression data
 
-Note: this requires `myTAI (version > 1.0.1.0000)`.  
+Note: this requires `myTAI (version >= 2.0.0)`.
 ```r
-Aj.PES.log2 <- myTAI::tf(tidyr::drop_na(Aj.PES),FUN = log2, pseudocount = 1)
-hist(Aj.PES.log2$`24H`)
+Aj.phyex.log2 <- myTAI::tf(Aj.phyex, FUN = function(x) log2(x + 1), FUN_name = "log2")
 ```
-![](https://github.com/LotharukpongJS/phylomapr/assets/80110649/1c5ed279-2a13-48a9-af62-f2709ee16fda)
 
-Compare this to the distribution of raw abundance (TPM).
+Compare the distribution of the raw abundance (TPM) to the one of the log2-transformed abundance. The expression matrices are in the `@expression` property of the `myTAI` object.
 ```r
-hist(Aj.PES$`24H`, breaks = 200)
+par(mfrow = c(1, 2))
+hist(Aj.phyex@expression[, "24H"], breaks = 200)
+hist(Aj.phyex.log2@expression[, "24H"], breaks = 50)
 ```
-![](https://github.com/LotharukpongJS/phylomapr/assets/80110649/a29b15a7-c269-427a-9848-acba6b56af9e)
+![](man/figures/README-hist.png)
 
 ```r
-myTAI::PlotSignature(tidyr::drop_na(Aj.PES.log2))
+myTAI::plot_signature(Aj.phyex.log2, show_p_val = FALSE)
 ```
-![](https://github.com/LotharukpongJS/phylomapr/assets/80110649/144d0c68-54f8-4af2-be46-539f37fc5211)
+![](man/figures/README-signature-log2.png)
 
 ## Tutorials
 
-- [Gene names in different databases](https://lotharukpongjs.github.io/phylomapr/articles/GeneIDs.html): GeneIDs can differ between databases. This could be an issue when the gene age is estimated with one gene naming convention and the RNA-seq mapping is done with another. This tutorial shows how one could convert gene IDs (`convertID()`) between databases.
+- [Gene names in different databases](https://lotharukpongjs.github.io/phylomapr/articles/GeneIDs.html): GeneIDs can differ between databases. This could be an issue when the gene age is estimated with one gene naming convention and the RNA-seq mapping is done with another. This tutorial shows how one could convert gene IDs (`convert_id()`) between databases. `convert_id()` also takes a `PhyloMap` and returns a `PhyloMap`.
 
-- [Adding phylomaps to `phylomapr`](https://lotharukpongjs.github.io/phylomapr/articles/Adding_phylomaps.html): Advanced gene age (phylo)mappers who ran their own gene age inference may want to contribute to `phylomapr`, which is at its core a collaborative effort. This tutorial shows how one could add new phylomaps to `phylomapr`.
+- [Adding phylomaps to `phylomapr`](https://lotharukpongjs.github.io/phylomapr/articles/Adding_phylomaps.html): Advanced gene age (phylo)mappers who ran their own gene age inference may want to contribute to `phylomapr`, which is at its core a collaborative effort. This tutorial shows how one could add new phylomaps to `phylomapr`. (Being updated for the new `PhyloMap` objects: a phylomap is now a GenEra gene age table, which `read_phylomap()` turns into a `PhyloMap`.)
 
 ## Citation
-Citations are provided in the data description. Just put a `?` in front of the dataset.
+Citations are in `phylomap_index()` (columns `citation` and `doi`) and in `Aj@info`.
 
 ## Acknowledgement
 I would like to thank several individuals for making this mini-project possible.
@@ -140,3 +238,4 @@ First I would like to thank Hajk-Georg Drost for providing me with the intellect
 Furthermore, I would like to thank Susana M. Coelho for hosting and facilitating this research, as well as the Max Planck Institute for Biology Tübingen and the Max Planck Society.
 
 I also thank the BMBF-funded de.NBI Cloud within the German Network for Bioinformatics Infrastructure (de.NBI) (031A532B, 031A533A, 031A533B, 031A534A, 031A535A, 031A537A, 031A537B, 031A537C, 031A537D, 031A538A).
+

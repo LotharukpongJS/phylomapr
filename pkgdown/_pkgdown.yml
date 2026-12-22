@@ -3,10 +3,22 @@ template:
   bootstrap: 5
 
 reference:
+- title: Phylomap objects
+  desc: S7 classes holding a gene age map (phylomap) and information about it.
+- contents:
+  - PhyloMap
+  - PhyloMapInfo
+  - summary.PhyloMap
+  - hist.PhyloMap
+  - strata
+  - gene_age
+  - as_myTAI
+- title: Getting phylomaps
+- contents:
+  - phylomap_index
+  - load_phylomap
+  - read_phylomap
+  - as_phylomap
 - title: Functions
 - contents:
-  - convertID
-- title: Phylomaps
-  desc:  Gene age maps (phylomaps) of various eukaryotes.
-- contents:
-  - ends_with(".PhyloMap")
+  - convert_id
