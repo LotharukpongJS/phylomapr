@@ -18,9 +18,9 @@ devtools::install_github("LotharukpongJS/phylomapr")
 devtools::install_github("drostlab/myTAI")
 ```
 
-## Create a PhyloMap from your own gene age data
+## Create a `PhyloMap` S7 object from your own gene age data
 
-A `PhyloMap` can be made from the output of [GenEra](https://github.com/josuebarrera/GenEra), or of any other gene age inference tool, in two ways.
+A `PhyloMap` object can be made from the output of [GenEra](https://github.com/josuebarrera/GenEra), or of any other gene age inference tool, in two ways.
 
 __Example 1: from a `.tsv` or `.tsv.gz` file.__ The file has four tab-separated columns, as written by GenEra: gene ID, phylostratum name, phylostratum rank (1 = oldest) and taxonomic representativeness. The header line is skipped, whatever its names. `info` (optional) describes the map.
 
@@ -92,7 +92,7 @@ Aj
   gene IDs: uniprot | GenEra + DIAMOND (ultra-sensitive)
 ```
 
-> **Where are the phylomaps?** The phylomaps are gzipped GenEra tables (`<id>.tsv.gz`) listed in an `index.tsv`. The complete collection is in the folder [`data-raw/phylomaps`](data-raw/phylomaps) of this repository; automatic download on demand is not available yet. Until then, clone or download the repository and tell `phylomapr` where the folder is: for the session with `options(phylomapr.dir = "<path>/data-raw/phylomaps")` as above, for every session by putting that line in your `.Rprofile` (`usethis::edit_r_profile()` opens it), or for a single call with `load_phylomap(id, dir = "<path>/data-raw/phylomaps")`. If the path is wrong, the error message says so and shows these options. Without any of them, `load_phylomap()` only finds the small phylomap of _Borreliella burgdorferi_ that is bundled with the package for examples.
+> **Where are the precomputed phylomaps?** The precomputed phylomaps are gzipped GenEra tables (`<id>.tsv.gz`) listed in an `index.tsv`. The complete collection is in the folder [`data-raw/phylomaps`](data-raw/phylomaps) of this repository; automatic download on demand is not available yet. Until then, download the package and tell `phylomapr` where the folder is: for the session with `options(phylomapr.dir = system.file("data-raw/phylomaps", package = "phylomapr"))` as above (or `options(phylomapr.dir = "<path>/data-raw/phylomaps")` if the package is cloned), for every session by putting that line in your `.Rprofile` (`usethis::edit_r_profile()` to open it), or for a single call with `load_phylomap(id, dir = "<path>/data-raw/phylomaps")` (e.g., `load_phylomap("Homo_sapiens", dir = system.file("data-raw/phylomaps", package = "phylomapr"))`). If the path is wrong, the error message says so and shows these options. Without any of them, `load_phylomap()` only finds the small phylomap of _Borreliella burgdorferi_ that is bundled with the package for examples.
 >
 
 The genes and their gene ages are in the `@data` table. As in `myTAI`, the phylostratum is a `factor` whose levels are the names of the phylostrata, ordered from the oldest (rank 1) to the youngest, so `as.integer()` gives the rank. Genes that GenEra could not assign (e.g. possible contamination or horizontal gene transfer) have `NA` as phylostratum.
@@ -135,7 +135,7 @@ summary(Aj)
 12    NA <NA>                       503
 ```
 
-`data.frame()` converts a `PhyloMap` to a dataframe:
+`data.frame()` converts a `PhyloMap` S7 object to a dataframe:
 
 ```R
 Aj |> data.frame()
@@ -158,7 +158,7 @@ The information about the phylomaps of the collection (annotation, tool and sett
 [`myTAI`](https://github.com/drostlab/myTAI) facilitates evolutionary transcriptomic studies. Since version 2, `myTAI` stores the gene expression together with the gene ages in `S7` objects (`BulkPhyloExpressionSet`, `ScPhyloExpressionSet`; see its [vignette](https://drostlab.github.io/myTAI/articles/phylo-expression-object.html)), which are created from the expression data and a phylomap with `myTAI::match_map()`.
 Below are some ways in which gene age maps retrieved via `phylomapr` can be integrated _seamlessly_ into `myTAI`.
 
-`myTAI::match_map()` takes the phylomap as a table with the phylostratum in the first and the gene ID in the second column. `phylomapr::as_myTAI()` returns this table from a `PhyloMap` (without the genes that have no phylostratum, which `myTAI` cannot use), and `phylomapr::strata()` provides the names of the phylostrata, so that they show up in the plots.
+`myTAI::match_map()` takes the phylomap as a table with the phylostratum in the first and the gene ID in the second column. `phylomapr::as_myTAI()` returns this table from a `PhyloMap` object (without the genes that have no phylostratum, which `myTAI` cannot use), and `phylomapr::strata()` provides the names of the phylostrata, so that they show up in the plots.
 
 #### Plot the developmental hourglass (on simulated gene expression data)
 using simulated developmental gene expression of _Apostichopus japonicus_ (Japanese sea cucumber).
