@@ -30,9 +30,9 @@ devtools::install_github("LotharukpongJS/phylomapr")
 devtools::install_github("drostlab/myTAI")
 ```
 
-## Create a PhyloMap from your own gene age data
+## Create a `PhyloMap` S7 object from your own gene age data
 
-A `PhyloMap` can be made from the output of
+A `PhyloMap` object can be made from the output of
 [GenEra](https://github.com/josuebarrera/GenEra), or of any other gene
 age inference tool, in two ways.
 
@@ -119,19 +119,22 @@ Aj
       oldest: cellular organisms | youngest: Apostichopus japonicus
       gene IDs: uniprot | GenEra + DIAMOND (ultra-sensitive)
 
-> **Where are the phylomaps?** The phylomaps are gzipped GenEra tables
-> (`<id>.tsv.gz`) listed in an `index.tsv`. The complete collection is
-> in the folder
+> **Where are the precomputed phylomaps?** The precomputed phylomaps are
+> gzipped GenEra tables (`<id>.tsv.gz`) listed in an `index.tsv`. The
+> complete collection is in the folder
 > [`data-raw/phylomaps`](https://lotharukpongjs.github.io/phylomapr/data-raw/phylomaps)
 > of this repository; automatic download on demand is not available yet.
-> Until then, clone or download the repository and tell `phylomapr`
-> where the folder is: for the session with
-> `options(phylomapr.dir = "<path>/data-raw/phylomaps")` as above, for
-> every session by putting that line in your `.Rprofile`
-> (`usethis::edit_r_profile()` opens it), or for a single call with
-> `load_phylomap(id, dir = "<path>/data-raw/phylomaps")`. If the path is
-> wrong, the error message says so and shows these options. Without any
-> of them,
+> Until then, download the package and tell `phylomapr` where the folder
+> is: for the session with
+> `options(phylomapr.dir = system.file("data-raw/phylomaps", package = "phylomapr"))`
+> as above (or `options(phylomapr.dir = "<path>/data-raw/phylomaps")` if
+> the package is cloned), for every session by putting that line in your
+> `.Rprofile` (`usethis::edit_r_profile()` to open it), or for a single
+> call with `load_phylomap(id, dir = "<path>/data-raw/phylomaps")`
+> (e.g.,
+> `load_phylomap("Homo_sapiens", dir = system.file("data-raw/phylomaps", package = "phylomapr"))`).
+> If the path is wrong, the error message says so and shows these
+> options. Without any of them,
 > [`load_phylomap()`](https://lotharukpongjs.github.io/phylomapr/reference/load_phylomap.md)
 > only finds the small phylomap of *Borreliella burgdorferi* that is
 > bundled with the package for examples.
@@ -184,7 +187,7 @@ summary(Aj)
     12    NA <NA>                       503
 
 [`data.frame()`](https://rdrr.io/r/base/data.frame.html) converts a
-`PhyloMap` to a dataframe:
+`PhyloMap` S7 object to a dataframe:
 
 ``` r
 
@@ -230,8 +233,8 @@ be integrated *seamlessly* into `myTAI`.
 takes the phylomap as a table with the phylostratum in the first and the
 gene ID in the second column.
 [`phylomapr::as_myTAI()`](https://lotharukpongjs.github.io/phylomapr/reference/as_myTAI.md)
-returns this table from a `PhyloMap` (without the genes that have no
-phylostratum, which `myTAI` cannot use), and
+returns this table from a `PhyloMap` object (without the genes that have
+no phylostratum, which `myTAI` cannot use), and
 [`phylomapr::strata()`](https://lotharukpongjs.github.io/phylomapr/reference/strata.md)
 provides the names of the phylostrata, so that they show up in the
 plots.
