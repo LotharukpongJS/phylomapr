@@ -1,3 +1,8 @@
+# NOTE (historical): this script produced the `data/*.PhyloMap.rda` files, which
+# have been removed together with the local TSVs it reads. The phylomaps now live
+# in data-raw/phylomaps/ (see build_phylomaps.R and index.tsv, whose `source`
+# column records where each map came from). Kept as a record of the sources.
+
 ## code to prepare `DATASET` dataset goes here
 
 # usethis::use_data(DATASET, overwrite = TRUE)

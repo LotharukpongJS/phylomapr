@@ -45,10 +45,9 @@ If you run this, the gene IDs are named as e.g. `WBGene00000001`. However, gene 
 
 First, the `organismFilters` function in `biomartr` can be used to obtain the attributes. Here, we ask for the topic `worm` because we are interested in wormbase IDs
 
-```{r, message = FALSE, results='hide', warning = FALSE}
+```{r, message = FALSE, results='hide', warning = FALSE, eval = FALSE}
+# queries the BioMart web service, so it needs an internet connection
 c_elegans_BM.filt <- organismFilters(organism = "Caenorhabditis elegans", topic = "worm")
-```
-```{r}
 c_elegans_BM.filt
 ```
 
